@@ -44,11 +44,11 @@
       <form onsubmit="handleLogin(event)" class="space-y-3.5 text-xs">
         <div>
           <label for="login-user" class="block font-semibold text-slate-300 mb-1">Username</label>
-          <input id="login-user" type="text" value="admin" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-red-500" />
+          <input id="login-user" type="text" required autocomplete="username" placeholder="Masukkan username" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-red-500" />
         </div>
         <div>
           <label for="login-pass" class="block font-semibold text-slate-300 mb-1">Password</label>
-          <input id="login-pass" type="password" value="gerindrabogor" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-red-500" />
+          <input id="login-pass" type="password" required autocomplete="current-password" placeholder="Masukkan password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-red-500" />
         </div>
         <div id="login-error" class="hidden text-red-300 bg-red-500/15 border border-red-500/40 px-3 py-2 rounded-xl font-semibold"></div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-sm shadow-lg transition">Masuk</button>
@@ -528,27 +528,18 @@
     }
 
     function handleLogout() {
+      stopPresenceSync();
+      activeActor = null;
       const badge = document.getElementById("session-badge");
       if (badge) badge.textContent = "Akses: Keluar";
-      showToast("Menutup aplikasi...", "bg-slate-800 text-white");
-      try {
-        window.open("", "_self");
-        window.close();
-      } catch (e) {}
-      setTimeout(() => {
-        const shell = document.getElementById("app-shell");
-        if (shell) {
-          shell.innerHTML = `
-            <div class="min-h-screen w-full bg-slate-950 text-slate-100 flex items-center justify-center p-6 text-center">
-              <div class="max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-7 shadow-2xl space-y-3">
-                <img src="./logo-gerindra.png" alt="Logo Gerindra" class="w-12 h-12 mx-auto object-contain" />
-                <h2 class="text-lg font-black"><span class="text-red-500">GERINDRA</span> KABUPATEN BOGOR</h2>
-                <p class="text-xs text-slate-300">Sesi telah diakhiri. Silakan tutup tab atau jendela aplikasi ini.</p>
-              </div>
-            </div>
-          `;
-        }
-      }, 150);
+      document.getElementById("btn-setup-user")?.classList.add("hidden");
+      document.getElementById("btn-clear-all")?.classList.add("hidden");
+      const uEl = document.getElementById("login-user");
+      const pEl = document.getElementById("login-pass");
+      if (uEl) uEl.value = "";
+      if (pEl) pEl.value = "";
+      toggleLoginModal(true);
+      showToast("Sesi diakhiri.", "bg-slate-800 text-white");
     }
 
     function handleLogin(e) {
@@ -564,9 +555,10 @@
       }
       if (err) err.classList.add("hidden");
       activeActor = { role: found.role, username: found.username, name: found.name };
+      const isAdmin = found.role === "ADMIN";
       document.getElementById("session-badge").textContent = `${found.name} (${found.role})`;
-      document.getElementById("btn-setup-user")?.classList.toggle("hidden", found.role !== "ADMIN");
-      document.getElementById("btn-clear-all")?.classList.toggle("hidden", found.role !== "ADMIN");
+      document.getElementById("btn-setup-user")?.classList.toggle("hidden", !isAdmin);
+      document.getElementById("btn-clear-all")?.classList.toggle("hidden", !isAdmin);
       toggleLoginModal(false);
       startPresenceSync();
       showToast(`Login sebagai ${found.name}`);
@@ -1250,6 +1242,8 @@
       loadLocal();
       renderStats();
       renderTable();
+      document.getElementById("btn-setup-user")?.classList.add("hidden");
+      document.getElementById("btn-clear-all")?.classList.add("hidden");
       document.getElementById("pengurus-form")?.addEventListener("input", markTypingSignal);
       pullPresence();
       setTimeout(pullFirebase, 400);
